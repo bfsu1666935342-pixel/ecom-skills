@@ -1,5 +1,6 @@
 {
   "id": "amazon-weekly-report",
+  "configOnly": true,
   "title": "亚马逊周报",
   "group": "经营与报表",
   "order": 10,
