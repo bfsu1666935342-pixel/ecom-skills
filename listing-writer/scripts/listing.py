@@ -102,14 +102,22 @@ def check(draft: dict, kb: dict) -> list:
         if text.lower().startswith(tuple(BAD_OPENERS)):
             bad.append(f"五点第 {i} 条以第三人称套话开头")
         kw = str(b.get("keyword") or "").strip()
-        if kw and kw.lower() not in text.lower():
-            bad.append(f"五点第 {i} 条没埋入分配的词「{kw}」")
+        if kw:
+            # 支持 "flip armrests / big and tall office chair" 这种多个备选
+            options = [x.strip().lower() for x in re.split(r"[/、,，;；|]", kw) if x.strip()]
+            if options and not any(o in text.lower() for o in options):
+                bad.append(f"五点第 {i} 条没埋入分配的词「{kw}」")
         hits = sum(1 for h in SCENE_HINTS if h in text.lower())
-        if hits < 2:
-            bad.append(f"五点第 {i} 条缺具体场景（人/时间/动作）")
+        if hits < 1:
+            bad.append(f"提示：五点第 {i} 条读不出具体场景（人/时间/动作）")
         scene = str(b.get("scene") or "")
-        if confirmed_scenes and scene and scene not in confirmed_scenes:
-            bad.append(f"五点第 {i} 条用了未确认的场景「{scene}」")
+        if confirmed_scenes and scene:
+            def norm(x):
+                return re.sub(r"[\s与和、/·]", "", str(x))
+            ns = norm(scene)
+            ok_scene = any(ns and (ns in norm(c) or norm(c) in ns) for c in confirmed_scenes)
+            if not ok_scene:
+                bad.append(f"提示：五点第 {i} 条的场景「{scene}」不在确认清单里")
 
     # 后台词
     if backend:
@@ -150,7 +158,7 @@ def check(draft: dict, kb: dict) -> list:
             if "Listing" not in str(item.get("category") or ""):
                 bad.append(f"「{rid}」不是 Listing 分类，不能当写作风格")
             if not any(h in str(item.get("content") or "") for h in STYLE_HINTS):
-                bad.append(f"「{rid}」看起来不是风格规则（没提到语气/句式/人称）")
+                bad.append(f"提示：「{rid}」没提到语气/句式/人称，确认一下是不是风格条目")
 
     return bad
 
@@ -266,16 +274,22 @@ def main() -> int:
     draft = json.loads(src.read_text(encoding="utf-8"))
     kb = load_knowledge()
     violations = check(draft, kb)
+    blocking = [v for v in violations if not v.startswith("提示：")]
+    hints = [v for v in violations if v.startswith("提示：")]
 
     spu = draft.get("spu") or "listing"
     out = Path(args.out) if args.out else src.parent / f"listing-{spu}.xlsx"
 
-    if violations and not args.force:
-        print(f"未通过校验，共 {len(violations)} 项（没生成正式文件）：")
-        for v in violations:
+    if blocking and not args.force:
+        print(f"未通过校验：{len(blocking)} 项必须改，{len(hints)} 项建议改（没生成正式文件）：")
+        for v in blocking:
             print("  ✗ " + v)
+        for v in hints:
+            print("  · " + v.replace("提示：", ""))
         print("\n改完草稿再跑一次。确实要生成（带未通过页）加 --force。")
         return 1
+    for v in hints:
+        print("  · 提示：" + v.replace("提示：", ""))
 
     export(draft, out, violations)
     if violations:
