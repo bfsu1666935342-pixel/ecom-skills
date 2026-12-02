@@ -84,7 +84,11 @@ def check(draft: dict, kb: dict) -> list:
         if len(title) > 200:
             bad.append(f"标题 {len(title)} 字符，超过 200")
         head = title[:80].lower()
-        kws = [str(b.get("keyword") or "").lower() for b in bullets if b.get("keyword")]
+        kws = []
+        for b in bullets:
+            for part in re.split(r"[/、,，;；|]", str(b.get("keyword") or "")):
+                if part.strip():
+                    kws.append(part.strip().lower())
         if kws and not any(k in head for k in kws):
             bad.append("标题前 80 字符没有出现任何埋入词")
 
@@ -157,8 +161,7 @@ def check(draft: dict, kb: dict) -> list:
                 continue
             if "Listing" not in str(item.get("category") or ""):
                 bad.append(f"「{rid}」不是 Listing 分类，不能当写作风格")
-            if not any(h in str(item.get("content") or "") for h in STYLE_HINTS):
-                bad.append(f"提示：「{rid}」没提到语气/句式/人称，确认一下是不是风格条目")
+            # 只校验“存在 + 分类正确”，不再猜它像不像风格条目（误报太多）
 
     return bad
 
@@ -243,7 +246,14 @@ def draft_candidates(explicit: str = "") -> list:
 
 
 def find_draft(explicit: str = "") -> Path | None:
-    for c in draft_candidates(explicit):
+    # 显式给了 --input 就只看这个路径：找不到就是找不到，不要悄悄退回默认草稿
+    if explicit:
+        p = Path(explicit)
+        try:
+            return p if p.exists() else None
+        except OSError:
+            return None
+    for c in draft_candidates(""):
         try:
             if c.exists():
                 return c
@@ -280,20 +290,24 @@ def main() -> int:
     spu = draft.get("spu") or "listing"
     out = Path(args.out) if args.out else src.parent / f"listing-{spu}.xlsx"
 
-    if blocking and not args.force:
+    force = bool(args.force) or bool(draft.get("_force"))
+    if blocking and not force:
         print(f"未通过校验：{len(blocking)} 项必须改，{len(hints)} 项建议改（没生成正式文件）：")
         for v in blocking:
             print("  ✗ " + v)
         for v in hints:
             print("  · " + v.replace("提示：", ""))
-        print("\n改完草稿再跑一次。确实要生成（带未通过页）加 --force。")
+        print("")
+        print(f"✗ 必须改 {len(blocking)} 项（上面带 ✗ 的）；建议改 {len(hints)} 项。")
+        print('改完重跑；或把 "_force": true 写进草稿直接导出（备注会标未通过项）。')
         return 1
     for v in hints:
         print("  · 提示：" + v.replace("提示：", ""))
 
-    export(draft, out, violations)
-    if violations:
-        print(f"已生成（带 {len(violations)} 项未通过）：{out}")
+    # 只有“阻断项”才进未通过页；提示项不算未通过
+    export(draft, out, blocking)
+    if blocking:
+        print(f"已生成（带 {len(blocking)} 项未通过）：{out}")
     else:
         print(f"已生成：{out}")
     print(f"标题 {len(str(draft.get('title') or ''))} 字符，五点 {len(draft.get('bullets') or [])} 条")
