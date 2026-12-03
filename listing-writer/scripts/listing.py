@@ -246,13 +246,21 @@ def draft_candidates(explicit: str = "") -> list:
 
 
 def find_draft(explicit: str = "") -> Path | None:
-    # 显式给了 --input 就只看这个路径：找不到就是找不到，不要悄悄退回默认草稿
+    # 显式给了 --input：按「原样 → 工作区 → 当前目录」解析这个路径。
+    # 解析不到就报错，不要悄悄退回默认草稿（那样可能用了错的文件）。
     if explicit:
-        p = Path(explicit)
-        try:
-            return p if p.exists() else None
-        except OSError:
-            return None
+        ws = os.environ.get("ECOM_WORKSPACE", "")
+        tries = [Path(explicit)]
+        if ws:
+            tries.append(Path(ws) / explicit)
+        tries.append(Path.cwd() / explicit)
+        for p in tries:
+            try:
+                if p.exists():
+                    return p
+            except OSError:
+                continue
+        return None
     for c in draft_candidates(""):
         try:
             if c.exists():

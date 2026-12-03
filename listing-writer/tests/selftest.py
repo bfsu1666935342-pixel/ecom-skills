@@ -187,6 +187,13 @@ def main():
     ok("退出码 0", code == 0, out[-300:])
     ok("在工作区生成 xlsx", (ws / "listing-SELFTEST.xlsx").exists(), out[-200:])
 
+    # 4b) 确认卡会传相对文件名（draft-listing.json），要能在工作区解析到
+    print("\n[4b] --input 传相对文件名（确认卡的真实参数）")
+    code, out = run(["build", "--input", "draft-listing.json"], cwd=tmp, env={"ECOM_WORKSPACE": str(ws)})
+    ok("相对文件名能解析", code == 0, out[-300:])
+    code, out = run(["build", "--input", "nope-not-exist.json"], cwd=tmp, env={"ECOM_WORKSPACE": str(ws)})
+    ok("不存在的名字要报错", code != 0 and "找不到草稿" in out, out[-200:])
+
     # 5) 不产生 csv
     print("\n[5] 不该出现 csv")
     csvs = list(tmp.rglob("*.csv"))
