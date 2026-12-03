@@ -28,7 +28,6 @@
 
 ```
 ecom-skills/
-├─ listing-writer/
 │  ├─ SKILL.md      # 必填：给模型看的正文（frontmatter + 说明）
 │  └─ skill.json    # 建议填：给界面看的标题、分组、排序、常用问法、表单字段
 ├─ ad-diagnose/
@@ -90,7 +89,7 @@ ecom-skills/
 `SKILL.md` 用的是标准 frontmatter（`name` + `description`），整个文件夹直接放进 DSH 的 skills 目录也能被识别：
 
 ```
-<DSH 数据目录>\skills\listing-writer\
+<DSH 数据目录>\skills\<技能名>\
 ```
 
 `skill.json` 只影响工作台的界面，DSH 会忽略它。
