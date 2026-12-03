@@ -109,8 +109,16 @@ def check(draft: dict, kb: dict) -> list:
         if kw:
             # 支持 "flip armrests / big and tall office chair" 这种多个备选
             options = [x.strip().lower() for x in re.split(r"[/、,，;；|]", kw) if x.strip()]
-            if options and not any(o in text.lower() for o in options):
-                bad.append(f"五点第 {i} 条没埋入分配的词「{kw}」")
+            if options:
+                # Amazon 按词索引，不按整句短语：备选词里的每个词都出现就算命中
+                low = text.lower()
+                def hit(opt):
+                    ws = [w for w in re.split(r"[^a-z0-9']+", opt) if w]
+                    return bool(ws) and all(w in low for w in ws)
+                if not any(hit(o) for o in options):
+                    bad.append(
+                        f"五点第 {i} 条正文缺词「{kw}」→ 把下面任意一个的词写进这一条正文：" + " / ".join(options)
+                    )
         hits = sum(1 for h in SCENE_HINTS if h in text.lower())
         if hits < 1:
             bad.append(f"提示：五点第 {i} 条读不出具体场景（人/时间/动作）")
@@ -125,12 +133,22 @@ def check(draft: dict, kb: dict) -> list:
 
     # 后台词
     if backend:
-        if len(backend.encode("utf-8")) > 250:
-            bad.append(f"后台词 {len(backend.encode('utf-8'))} 字节，超过 250")
-        ws = words(backend)
+        # 超过 250 字节不算错误：自动按词边界截断，并提示截了多少
+        raw = backend.encode("utf-8")
+        if len(raw) > 250:
+            cut = backend
+            while len(cut.encode("utf-8")) > 250 and " " in cut:
+                cut = cut.rsplit(" ", 1)[0]
+            draft["backend"] = cut
+            bad.append(
+                f"提示：后台词 {len(raw)} 字节超过 250，已自动截断到 "
+                f"{len(cut.encode('utf-8'))} 字节（末尾词被去掉）"
+            )
+        # 重复词只是浪费字节，Amazon 不禁，降为提示
+        ws = words(draft.get("backend") or backend)
         dup = {w for w in ws if ws.count(w) > 1}
         if dup:
-            bad.append("后台词有重复：" + "、".join(sorted(dup)[:5]))
+            bad.append("提示：后台词有重复（浪费字节，建议去掉）：" + "、".join(sorted(dup)[:5]))
 
     # 禁词 / 竞品
     whole = (title + " " + " ".join(str(b.get("text") or "") for b in bullets)).lower()
