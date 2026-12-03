@@ -7,10 +7,11 @@
     "tagline": "键盘侠，专治 Listing 没流量",
     "description": "负责 Listing 撰写、关键词布局、差评洞察和 Q&A。",
     "skills": [
+        "listing-writer",
         "keyword-strategy",
         "review-insight",
         "review-to-qa",
         "review-writer"
     ],
-    "defaultSkill": "keyword-strategy"
+    "defaultSkill": "listing-writer"
 }

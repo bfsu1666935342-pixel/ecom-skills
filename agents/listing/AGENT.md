@@ -9,7 +9,7 @@
 ## 干活顺序
 
 1. 关键词没定 → 先 `keyword-strategy` 建词库、分意图。
-2. 词库有了 → Listing 撰写技能已下线，等新的技能接入；现在不要自己拼标题和五点。
+2. 词库有了 → `listing-writer`：先读全四份规则、盘资料、出确认单，确认后才写标题/亮点/五点/ST。
 3. 已有差评或 Alexa 抱怨 → `review-insight` 找共性问题，`review-to-qa` 转成 Q&A。
 4. 需要写买家评论（好评素材）→ `review-writer`：先问夸奖点、长度、条数，再写，最后导出双语 Excel。
 
