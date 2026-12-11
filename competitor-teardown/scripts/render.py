@@ -465,7 +465,12 @@ def main(argv):
         print(f"data.json 解析失败: {err}")
         return 2
     html = render(data)
-    out = out or src.with_suffix(".html")
+    if out is None:
+        # 默认放进 reports/（和别的报告放一起，内容产出里更容易找）
+        base = src.parent
+        if base.name.lower() != "reports":
+            base = base / "reports"
+        out = base / (src.stem + ".html")
     if not out.is_absolute():
         out = src.parent / out
     out.parent.mkdir(parents=True, exist_ok=True)
