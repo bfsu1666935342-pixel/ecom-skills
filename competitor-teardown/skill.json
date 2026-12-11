@@ -5,8 +5,29 @@
   "group": "选品与市场",
   "order": 30,
   "featured": true,
-  "tagline": "价格 / Listing / 图片 / 评论护城河 / 流量结构",
-  "description": "给 1–3 个竞品 ASIN 做作战卡：它靠什么赢、哪里守不住、三个差异化切入角度、Listing 反击要点、广告审计和我们的打法。抓不到的字段会明确标注，不编数据。",
+  "tagline": "详情页 / 评论 / 价格 / 流量结构 / 广告结构 / 变体 / 站外 → 飞书报告",
+  "description": "给竞品 ASIN 做全面拆解：详情页完整度、评论趋势、价格走势（SIF 当前价 + Sorftime 月均）、SIF 流量结构（自然/广告/推荐专栏）、广告结构判断、变体流量分布、站外痕迹，最后渲染成可一键粘贴到飞书的 HTML 报告。抓不到的字段明确标「未获取」，不编数据。",
+  "commands": [
+    {
+      "label": "① 生成竞品报告（HTML）",
+      "run": ["scripts\\render.cmd", "{input}"],
+      "desc": "把 competitor-<ASIN>.json 渲染成自包含 HTML，可直接打开或复制进飞书。",
+      "timeoutMs": 60000,
+      "params": [
+        {
+          "key": "input",
+          "label": "数据文件（工作区相对路径）",
+          "placeholder": "competitor-B0XXXXXXXX.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "howto": [
+    "跟员工说「帮我拆解这个竞品 B0XXXXXXXX」，有你的产品和价格一起给",
+    "它按详情页 / 评论 / 价格 / 流量 / 广告 / 变体 / 站外逐项取数",
+    "它写好数据文件后，点「生成竞品报告」出 HTML，可直接粘进飞书"
+  ],
   "starters": [
     "帮我拆解这个竞品：B0XXXXXXXX",
     "这个竞品评论 3000+，我还有机会吗",
@@ -14,20 +35,7 @@
   ],
   "fields": [
     { "key": "asin", "label": "竞品 ASIN / 链接", "placeholder": "例如：B0XXXXXXXX 或亚马逊链接", "required": true },
-    { "key": "mine", "label": "你的产品 / 价格", "placeholder": "例如：同款露营灯，计划 $26.99，比它轻 30%" }
-  ],
-  "outputGuard": {
-    "name": "竞品作战卡",
-    "sections": [
-      { "key": "profile", "label": "竞品档案", "kind": "table" },
-      { "key": "win", "label": "它靠什么赢", "kind": "list" },
-      { "key": "weak", "label": "它守不住的地方", "kind": "list" },
-      { "key": "angles", "label": "三个切入角度", "kind": "table", "minRows": 3 },
-      { "key": "listing", "label": "Listing 反击要点", "kind": "list" },
-      { "key": "ads", "label": "竞品广告审计", "kind": "table", "optional": true },
-      { "key": "offsite", "label": "站外痕迹", "kind": "list", "optional": true },
-      { "key": "attack", "label": "我们的广告打法", "kind": "list" },
-      { "key": "risk", "label": "风险", "kind": "list" }
-    ]
-  }
+    { "key": "mine", "label": "你的产品 / 价格", "placeholder": "例如：同款露营灯，计划 $26.99，比它轻 30%" },
+    { "key": "week", "label": "流量窗口（可留空）", "placeholder": "留空=最近 7 天；填周日日期如 2026-11-29" }
+  ]
 }

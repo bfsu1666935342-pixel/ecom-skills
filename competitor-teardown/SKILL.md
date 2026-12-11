@@ -1,155 +1,203 @@
 ---
 name: competitor-teardown
-description: "拆解亚马逊竞品 ASIN：价格与促销、Listing 结构、图片/A+、评论护城河、关键词覆盖、变体与广告，输出可执行的竞争策略和差异化切入角度。"
+description: "拆解亚马逊竞品 ASIN：详情页完整度、评论趋势、价格走势、SIF 流量结构（自然/广告/推荐专栏）、广告结构、变体分布、站外痕迹，最后出一份可一键粘贴到飞书的 HTML 报告。"
 ---
 
 # 竞品拆解
 
-不是把竞品夸一遍，而是找出**它守不住的地方**。
+不是把竞品夸一遍，是回答**「它靠什么赢、哪里守不住、我们怎么打」**。
 
 ## 适用场景
 
 - 准备进入一个类目，先看头部怎么打
 - 自家链接被竞品压制，找反击点
 - 给新品定价格带、卖点、图片方向
-- 写对比型广告/文案
 
-不适用：类目整体评估（用「类目深度评估」）。
+不适用：类目整体评估（用「类目深度评估」）、单个关键词调研（用「关键词布局」）。
 
-## 开工前：先收信息 + 问两件事
+## 开工前先收三样
 
-**必收**：
+1. 竞品 ASIN（1–3 个，别一次给 20 个）
+2. 你的产品 / 价格 / 差异点（没有也能拆，只是最后"怎么打"会空）
+3. 站点（默认 US）
 
-1. 竞品 ASIN 或链接（1–3 个，别一次给 20 个）
-2. 你的产品、价格、差异点
-3. 站点
+窗口默认**最近 7 天**；用户说"上周/某周"就用那一周（周起始日必须是**周日**）。
 
-**必问**（两句话问完，别展开解释）：
+## 流程（按顺序，别跳）
 
-```
-开始拆之前确认两件事：
-① 要不要做广告审计？（查它开了几个广告活动、投哪些词、自然/广告流量占比）
-② 要不要查站外痕迹？（TikTok / Reddit / Quora，只能看到公开可见的）
-```
+### 第 1 步 · 基础档案
 
-- **默认都不做**，用户说要才做。用户没回答就一直按"不做"处理。
-- 用户说不要的，`check_output` 的 `skip` 里带上对应章节名（见文末）。
+工具：`mcp__sif__market_get_asin_profile`（`asins` 传数组，`country`）
 
+拿：标题、品牌、当前价、原价、评分、评论数、变体数、上架时间、尺寸、重量。
+**这些是硬事实，后面所有判断都基于它。**
 
-## 拆解维度
+### 第 2 步 · 变体清单
 
-### 1. 基本盘
+工具：`mcp__sif__ops_get_asin_sales_list`（`asins`、`country`、`dimension: color` 或 `size`）
 
-- 价格、Coupon、秒杀、Subscribe & Save、捆绑
-- 评分、评论数、上架时间（能看到的）
-- BSR / 类目排名（有数据才写，标注日期）
-- 变体：颜色/尺寸/套装，哪个变体是主力
-- 配送：FBA / FBM / 海外仓，预计送达
+拿：每个变体的 ASIN、颜色/尺寸、价格、评分、评论数、月销、月销历史。
+**多变体时，价格和流量都要按变体分别看**，不能只看父体。
 
-### 2. Listing 结构
+### 第 3 步 · 详情页（主图 / 五点 / A+ / 属性）
 
-- 标题：核心词、卖点顺序、字符数、可读性
-- 五点：每点在讲什么、利益还是参数、有没有证据
-- 描述/A+：场景、品牌故事、对比表、常见问题
-- 图片：主图背景、场景图、尺寸图、细节图、对比图、包装图；数一下几张
-- 视频：有没有、讲什么
-- 评论置顶/QA：官方在回避什么
+工具：`mcp__sorftime__product_content`（`asin`、`amz_site`）
 
-### 3. 评论护城河
+返回值里：
 
-- 评分分布（1–5 星占比）
-- Top 差评的 5 个高频痛点
-- 好评里被反复提的 3 个购买理由
-- 评论增长速度和上架时间的关系（判断是否刷/合并，但不要下结论）
-- 退货原因（如果能拿到）
-
-### 4. 流量结构
-
-- 核心关键词覆盖：标题/五点里出现了哪些
-- 广告位：搜核心词前 3 页，它出现在哪些位置（需实测）
-- 关联流量： Frequently bought together、对比表
-- 站外：Deal 站、红人、TikTok（搜得到才写）
-
-### 5. 供应链与成本推测
-
-- 材质/结构/工艺，推测成本区间（标注“推测”）
-- 是否容易改模、改包装、改套装
-- 专利/认证风险（外观、实用专利需专业检索）
-
-## 输出：一张作战卡（结构固定，不许自由发挥）
-
-**7 个固定章节 + 2 个可选章节。固定章节一个都不能少，顺序不能改。**
-抓不到的字段写「未获取」，但**章节本身不能删**。可选章节用户说不要就整节不写。
-
-````markdown
-## 竞品档案
-| 项目 | 内容 |
+| 字段 | 是什么 |
 |---|---|
-| ASIN | B0... |
-| 价格 / Coupon | $xx / xx%（没有活动写「无」） |
-| 评分 / 评论 | 4.5 / 2,300（抓不到写「未获取」） |
-| 变体 | 颜色/尺寸数量，主力变体是哪个 |
-| 上架时间 | 如可见，否则「未获取」 |
-| 配送方式 | FBA / FBM / 海外仓 |
+| `main_image` | 主图 URL 数组 |
+| `description` | 五点原文（可能带 HTML 标签，去掉标签再用） |
+| `a_plus_images` | A+ 图片 URL 数组 |
+| `property` / `product_info` | 属性表（JSON 字符串，解析后是 key/value 交替数组） |
+| `feature` | 买家关注点评分 |
 
-## 它靠什么赢
-1. （一句结论 + 证据）
-2. ...
+**完整度检查**（逐项判，写进 `listing.checks`）：
 
-## 它守不住的地方
-1. （弱点 + 证据）
-2. ...
+| 检查项 | 判什么 |
+|---|---|
+| 主图 | ≥5 张？白底？有没有场景图 |
+| 五点 | 5 条？每条是否首句是动作、有没有参数支撑 |
+| A+ | 有 `a_plus_images` 就算有；没有写「无」 |
+| 标题 | 字符数、核心词、有没有堆砌 |
+| 合规 | 绝对化用词、医疗宣称、竞品品牌（按 Listing 规则判） |
 
-## 三个切入角度
-| 角度 | 目标人群 | 差异点 | 怎么证明 | 定价 |
-|---|---|---|---|---|
-| ... | ... | ... | ... | ... |
-（必须正好 3 行，不能合并成一段话）
+**截图做不到**：工作台没有浏览器渲染，只能拿图片 URL。报告里直接嵌图，别承诺"截图"。
 
-## Listing 反击要点
-- 标题避开/正面刚的词：...
-- 五点要回应的顾虑：...
-- 图片必须拍的 3 张：...
-- A+ 对比模块：...
+### 第 4 步 · 评论
 
-## 竞品广告审计        ← 可选：用户说要才写
-| 渠道 | 活动数 | 曝光趋势 | 主要投放词 | 数据来源/日期 |
-|---|---|---|---|---|
-| SP | ... | ... | ... | SIF ads_get_asin_ad_structure |
-| SB | ... | ... | ... | ... |
-| SBV | ... | ... | ... | ... |
-（预算/出价/ACOS 看不到，不要编）
+工具：
 
-## 站外痕迹            ← 可选：用户说要才写
-- TikTok：搜到 N 条带货视频 / 未发现
-- Reddit / Quora：有/无讨论
-- 结论：是否有站外推（只写公开可见的）
+- `mcp__sorftime__product_trend`（`type: 7` = 评论数，`type: 1` = 销量）
+- `mcp__sorftime__product_customers_say`（买家怎么说）
 
-## 我们的广告打法
-- 精准打它的弱词：...
-- ASIN 定投：...
-- 否定：...
+`product_trend` 返回的是**月度**扁平数组：`["202602",279.99,"202603",238.37,...]`，偶数位是月份，奇数位是值。
+取最近 12 个月写进 `reviews.trend`。
 
-## 风险
-- 专利/认证/价格战：...
-````
+`customers_say` 里挑 3–5 条写进 `reviews.customersSay`；负面集中的点写进 `reviews.pains`。
 
-**交卷前必须调 `check_output`**：把上面这份 Markdown 全文原样传进去。
+### 第 5 步 · 价格
 
-- 两件都做：`{ content }`
-- 用户不要广告审计：`{ content, skip: ["竞品广告审计"] }`
-- 两件都不要（默认）：`{ content, skip: ["竞品广告审计", "站外痕迹"] }`
+**工作台没有 Keepa**，价格用两段拼：
 
-返回「通过」才算完成；返回缺章节或不合格，就按提示补全后**再调一次**，直到通过。
+| 来源 | 拿什么 |
+|---|---|
+| SIF `market_get_asin_profile` / `sales_list` | 当前价、原价、各变体价 |
+| Sorftime `product_trend`（`type: 3` = 价格） | 月度价格走势 |
 
-用户要文件时，写成 `reports/<ASIN>-battlecard.md`（内容与上面完全一致）。
+写进 `price`：`current`、`low`、`high`、`monthly`、`source`。
+`source` 必须写清「当前价 SIF / 月均 Sorftime」，**不许写成 Keepa**。
 
+### 第 6 步 · 流量结构（SIF）
 
+工具：`mcp__sif__ops_get_listing_traffic_overview`
+
+参数：
+
+```
+asin      必填
+country   US
+timePieceType   week
+timePieceValue  该周的「周日」日期，如 2026-11-29
+                不传则给最近一周；也可 timePieceType=latelyDay + timePieceValue=7/30
+```
+
+返回三层：
+
+```
+overview.nf / overview.ad     自然 vs 广告（score + ratio）
+ad.sp / ad.recommend          SP(常规) vs SP(推荐)
+recommend.<动态渠道名>         推荐专栏（Trending now / 4 stars and above …）
+```
+
+**两条铁律**（工具文档明写）：
+
+1. `recommend` 下的键是**动态的**，必须遍历所有键，不能写死 12 个名字；
+2. 某个渠道没有就是**没有数据**，不能当 0。
+
+写进 `traffic.nf`、`traffic.ad`、`traffic.adTypes`、`traffic.recommend`。
+
+按变体拆流量：`mcp__sif__ops_get_listing_traffic_structure`
+（`dimension` 只能是 `asin` / `color` / `size`；返回空就换 dimension 或去掉时间参数再试）。
+
+### 第 7 步 · 广告结构
+
+工具：
+
+- `mcp__sif__ads_get_asin_ad_structure`（`asin`、`country`）→ 各广告类型的 campaign 数
+- `mcp__sif__ads_get_asin_ad_window_feature_profile`（窗口内结构、集中度）
+- 需要深挖再调 `ads_get_campaign_structure` / `ads_get_ad_group_keyword_breakdown`
+
+**判断框架**（这是用户要的，按这四条下结论，别自由发挥）：
+
+| 判断 | 依据 |
+|---|---|
+| 集中还是分散 | 前 3 个 campaign 占了多少流量；campaign 总数 |
+| 是不是 SKAG | 广告组数 ÷ 关键词数接近 1:1 → 偏 SKAG；一个组几十个词 → 偏广泛 |
+| 自动还是手动 | campaign/ad group 的类型与命名分布 |
+| 主推哪个变体 | 广告流量集中在哪个颜色/尺码 |
+
+写进 `ads.types` 和 `ads.judgement`（`concentration` / `skag` / `note`）。
+**预算、出价、ACOS 外部看不到，不推测。**
+
+### 第 8 步 · 站外
+
+工具：`web_search`（必要时 `read_url`）
+
+查三样，查不到就写「未发现」：
+
+1. 同品牌独立站（品牌名 + .com）
+2. 折扣站：dealnews、slickdeals、koupon、Facebook、Instagram
+3. 其他 SEO/内容站（测评站、榜单）
+
+写进 `offsite.brandSite` / `offsite.deals` / `offsite.seo`。
+
+### 第 9 步 · 写 data.json
+
+落到 `workspace/competitor-<ASIN>.json`，**结构必须是这样**（渲染器按它出报告）：
+
+```json
+{
+  "meta": { "asin": "B0...", "title": "标题", "country": "US", "week": "2026-11-29", "generatedAt": "2026-12-11 15:30", "sources": ["SIF", "Sorftime", "Web"] },
+  "profile": { "asin": "", "title": "", "brand": "", "price": 0, "listPrice": 0, "star": 0, "reviews": 0, "bsr": "", "launch": "", "variants": 0, "weight": "", "dimensions": "", "image": "" },
+  "listing": {
+    "images": ["url"], "aplus": ["url"], "bullets": ["五点1", "五点2"],
+    "attributes": [["Material", "Alloy Steel"]],
+    "checks": [{ "item": "主图", "ok": true, "note": "7 张，白底" }]
+  },
+  "reviews": { "star": 0, "count": 0, "trend": [["2026-09", 200]], "customersSay": [""], "pains": [""] },
+  "price": { "current": 0, "low": 0, "high": 0, "monthly": [["2026-09", 189.9]], "source": "当前价 SIF / 月均 Sorftime" },
+  "traffic": { "nf": 0.98, "ad": 0.017, "adTypes": [{ "name": "SP(常规)", "ratio": 0.62 }], "recommend": [{ "name": "Trending now", "ratio": 0.84 }] },
+  "ads": { "types": [{ "type": "SP", "campaigns": 17 }], "judgement": { "concentration": "", "skag": "", "note": "" } },
+  "variants": [{ "asin": "", "color": "", "size": "", "price": 0, "star": 0, "reviews": 0, "bought": "", "trafficShare": 0 }],
+  "offsite": { "brandSite": [{ "url": "", "note": "" }], "deals": [{ "site": "slickdeals", "found": false, "note": "" }], "seo": [{ "url": "", "note": "" }] },
+  "verdict": {
+    "win": ["它靠什么赢"], "weak": ["哪里守不住"],
+    "angles": [{ "angle": "", "who": "", "diff": "", "proof": "", "price": "" }],
+    "listing": ["Listing 反击要点"], "attack": ["我们的广告打法"], "risk": ["风险"]
+  }
+}
+```
+
+抓不到的字段**留空或写「未获取」**，不要编；渲染器会把空的显示成「未获取」。
+
+### 第 10 步 · 出报告
+
+跑本技能的命令「① 生成竞品报告（HTML）」，参数填 `competitor-<ASIN>.json`。
+输出的 HTML 是**自包含单文件**，直接打开、或全选复制进飞书文档都能保留表格。
+
+交付时告诉用户：
+
+- 报告路径（在「内容产出」里能看到）
+- 这份报告**没有截图功能**，图片是亚马逊原图链接
+- 价格是「当前价 SIF + 月均 Sorftime」，不是 Keepa
 
 ## 红线
 
-1. 不编评论数、BSR、销量、上架时间；抓不到就写“未获取”。
-2. 不把推测写成事实，成本/专利尤其要标注。
+1. 不编评论数、BSR、销量、上架时间；抓不到写「未获取」。
+2. 不把推测写成事实，成本/专利尤其标注。
 3. 不复制竞品文案、图片、品牌元素。
 4. 不建议恶意点击、刷评、合并变体等违规操作。
-5. 观察有时效，注明抓取日期。
+5. 观察有时效，报告里注明抓取窗口。
+6. **不承诺截图**——工作台没有浏览器。
