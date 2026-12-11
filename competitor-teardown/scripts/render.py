@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -442,18 +443,42 @@ def render(d) -> str:
     )
 
 
+def find_latest_data():
+    """没传数据文件时，自动找最新的 competitor-*.json（工作区优先）。"""
+    bases = []
+    ws = os.environ.get("ECOM_WORKSPACE", "")
+    if ws:
+        bases.append(Path(ws))
+    bases.append(Path.cwd())
+    found = []
+    for base in bases:
+        try:
+            found += list(base.glob("competitor-*.json"))
+        except OSError:
+            continue
+    if not found:
+        return None
+    return max(found, key=lambda p: p.stat().st_mtime)
+
+
 def main(argv):
-    if len(argv) < 2:
-        print("usage: python render.py data.json [-o out.html]")
-        return 2
-    src = Path(argv[1])
-    if not src.exists():
-        alt = Path.cwd() / argv[1]
-        if alt.exists():
-            src = alt
-        else:
-            print(f"文件不存在: {src}")
+    arg = argv[1].strip() if len(argv) > 1 else ""
+    if not arg:
+        auto = find_latest_data()
+        if auto is None:
+            print("没找到数据文件：请传 competitor-<ASIN>.json，或先把它写到工作区")
             return 2
+        src = auto
+        print(f"未指定数据文件，自动使用：{src}")
+    else:
+        src = Path(arg)
+        if not src.exists():
+            alt = Path(os.environ.get("ECOM_WORKSPACE", "") or ".") / arg
+            if alt.exists():
+                src = alt
+            else:
+                print(f"文件不存在: {src}")
+                return 2
     out = None
     if "-o" in argv:
         idx = argv.index("-o")

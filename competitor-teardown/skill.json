@@ -16,9 +16,9 @@
       "params": [
         {
           "key": "input",
-          "label": "数据文件（工作区相对路径）",
+          "label": "数据文件（可留空，自动找最新的 competitor-*.json）",
           "placeholder": "competitor-B0XXXXXXXX.json",
-          "required": true
+          "required": false
         }
       ]
     }
@@ -35,7 +35,7 @@
     "给我三个能打得过它的差异化角度"
   ],
   "fields": [
-    { "key": "asin", "label": "竞品 ASIN / 链接", "placeholder": "例如：B0XXXXXXXX 或亚马逊链接", "required": true },
+    { "key": "asin", "label": "竞品 ASIN / 链接", "placeholder": "例如：B0XXXXXXXX 或亚马逊链接", "required": false },
     { "key": "mine", "label": "你的产品 / 价格", "placeholder": "例如：同款露营灯，计划 $26.99，比它轻 30%" },
     { "key": "week", "label": "流量窗口（可留空）", "placeholder": "留空=最近 7 天；填周日日期如 2026-11-29" }
   ]

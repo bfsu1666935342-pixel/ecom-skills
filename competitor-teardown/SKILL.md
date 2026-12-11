@@ -184,7 +184,9 @@ recommend.<动态渠道名>         推荐专栏（Trending now / 4 stars and ab
 
 ### 第 10 步 · 出报告
 
-跑本技能的命令「① 生成竞品报告（HTML）」，参数填 `competitor-<ASIN>.json`。
+跑本技能的命令「① 生成竞品报告（HTML）」，参数 **key 是 `input`**，值填 `competitor-<ASIN>.json`。
+
+留空也能跑：渲染器会自动找工作区里最新的 `competitor-*.json`。
 
 渲染好的 HTML 会自动复制到 **`workspace/技能产出/competitor-teardown/`**，
 并且**工作台会在对话里直接发一张文件卡片**（可打开 / 下载），用户不用去「内容产出」翻。
