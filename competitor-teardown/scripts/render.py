@@ -17,6 +17,12 @@ import sys
 from pathlib import Path
 from html import escape
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import cdq as cdq_scorer
+except Exception:  # noqa: BLE001
+    cdq_scorer = None
+
 # ---------- 小工具 ----------
 
 def e(x) -> str:
@@ -179,13 +185,63 @@ def section_profile(d) -> str:
     )
 
 
+def section_cdq(d) -> str:
+    """CDQ 评分块：六维加权 + 红线 + 数据缺口（标准 v1.0 口径）"""
+    if cdq_scorer is None:
+        return ""
+    try:
+        r = cdq_scorer.score(d)
+    except Exception as err:  # noqa: BLE001
+        return h2("CDQ 评分") + note("打分失败：" + str(err))
+    total = r.get("total")
+    g = r.get("grade") or {}
+    if total is None:
+        return h2("CDQ 评分") + note("数据不足，未评分")
+
+    grade_color = "#1a7f45" if total >= 80 else ("#b7791f" if total >= 70 else ("#b45309" if total >= 50 else "#c0392b"))
+    head = (
+        '<div style="display:flex;align-items:flex-end;gap:14px;margin:10px 0 4px">'
+        f'<div style="font-size:40px;font-weight:700;line-height:1;color:{grade_color}">{total}</div>'
+        f'<div style="font-size:12px;color:#5b5f66;padding-bottom:4px">/ 100 · '
+        f'<b>{e(g.get("label") or "")}</b>（{e(g.get("key") or "")}） · {e(g.get("action") or "")}</div>'
+        "</div>"
+    )
+
+    weight_sum = sum(x["weight"] for x in r.get("dims") or [] if not x.get("null"))
+    rows = []
+    for x in r.get("dims") or []:
+        if x.get("null"):
+            rows.append([e(x["name"]), str(x["weight"]) + "%", "—", "—",
+                         "<br>".join(e(t) for t in x.get("evidence") or [])])
+        else:
+            rows.append([e(x["name"]), str(x["weight"]) + "%", f'{x["sub"]:.1f}', f'{x["points"]:.1f}',
+                         "<br>".join(e(t) for t in x.get("evidence") or [])])
+
+    red_rows = []
+    for rl in r.get("redlines") or []:
+        hit = rl.get("hit")
+        tag = badge("命中", False) if hit is True else (badge("未命中", True) if hit is False else badge("需人工", True))
+        red_rows.append([e(rl.get("id") or ""), e(rl.get("name") or ""), tag, e(rl.get("note") or "")])
+
+    gaps = r.get("dataGaps") or []
+    gaps_html = ""
+    if gaps:
+        gaps_html = h3("数据缺口（不计分或未核验）") + bullets(gaps)
+
+    return (
+        h2("CDQ 评分（标准 v1.0）")
+        + head
+        + rows_html(rows, ["维度", "权重", "子分", "得分", "判定依据"], ["110", "54", "50", "50", ""])
+        + h3("红线筛查")
+        + rows_html(red_rows, ["编号", "红线", "状态", "说明"], ["46", "120", "60", ""])
+        + gaps_html
+        + note("计分口径：" + (r.get("note") or "")
+               + f"（按有数据的维度折算，权重合计 {weight_sum}%）")
+    )
+
+
 def section_listing(d) -> str:
     l = d.get("listing") or {}
-    checks = l.get("checks") or []
-    check_rows = []
-    for c in checks:
-        ok = bool(c.get("ok"))
-        check_rows.append([e(c.get("item") or ""), badge("完整" if ok else "缺口", ok), e(c.get("note") or "")])
 
     imgs = [x for x in (l.get("images") or [])][:6]
     imgs_html = ""
@@ -227,8 +283,7 @@ def section_listing(d) -> str:
 
     return (
         h2("① 详情页")
-        + h3("完整度检查")
-        + rows_html(check_rows, ["检查项", "结论", "说明"], ["120", "80", ""])
+        + (section_cdq(d) if cdq_scorer else "")
         + imgs_html
         + aligns_html
         + bullets_html

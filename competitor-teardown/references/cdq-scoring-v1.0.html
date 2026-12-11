@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亚马逊 CDQ Listing 打分标准 v1.0</title>
+<style>
+  :root{
+    --ink:#1b1f24;
+    --ink-2:#4a5560;
+    --ink-3:#7c8792;
+    --line:#e2e6ea;
+    --line-2:#c9d1d9;
+    --bg:#ffffff;
+    --bg-soft:#f7f8fa;
+    --navy:#232f3e;
+    --orange:#e47911;
+    --red:#c0392b;
+    --green:#1f7a4d;
+    --amber:#b8860b;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:#eef0f3;
+    color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",sans-serif;
+    font-size:14px;
+    line-height:1.75;
+  }
+  .page{
+    max-width:900px;
+    margin:0 auto;
+    background:var(--bg);
+    padding:56px 64px 72px;
+    box-shadow:0 1px 24px rgba(0,0,0,.08);
+  }
+  /* ---------- 封面 ---------- */
+  .cover{border-bottom:3px solid var(--navy);padding-bottom:28px;margin-bottom:32px;}
+  .kicker{
+    font-size:11px;letter-spacing:.22em;color:var(--orange);
+    font-weight:700;text-transform:uppercase;margin-bottom:10px;
+  }
+  h1{font-size:32px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em;font-weight:800;}
+  .sub{font-size:15px;color:var(--ink-2);margin:0 0 18px;}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--ink-3);}
+  .meta span{background:var(--bg-soft);border:1px solid var(--line);border-radius:3px;padding:3px 9px;}
+
+  /* ---------- 数字卡 ---------- */
+  .figs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:26px 0 8px;}
+  .fig{border:1px solid var(--line);border-radius:4px;padding:12px 10px;text-align:center;background:var(--bg-soft);}
+  .fig b{display:block;font-size:22px;line-height:1.2;color:var(--navy);font-weight:800;}
+  .fig small{display:block;font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.4;}
+
+  /* ---------- 提示框 ---------- */
+  .note{
+    border-left:3px solid var(--orange);background:#fdf8f1;
+    padding:14px 18px;margin:20px 0;font-size:13px;color:#5b4a30;
+  }
+  .note b{color:#8a5a00;}
+  .warn{border-left-color:var(--red);background:#fdf3f2;color:#5c2b26;}
+  .warn b{color:var(--red);}
+  .ok{border-left-color:var(--green);background:#f2f8f4;color:#22482f;}
+
+  /* ---------- 标题层级 ---------- */
+  h2{
+    font-size:20px;margin:44px 0 14px;padding-bottom:8px;
+    border-bottom:2px solid var(--navy);font-weight:800;letter-spacing:-.01em;
+  }
+  h2 .no{color:var(--orange);margin-right:10px;}
+  h3{font-size:16px;margin:28px 0 10px;font-weight:700;color:var(--navy);}
+  h3 .wt{
+    display:inline-block;background:var(--navy);color:#fff;font-size:11px;
+    padding:2px 8px;border-radius:3px;margin-left:8px;vertical-align:2px;font-weight:600;
+  }
+  h4{font-size:14px;margin:18px 0 6px;font-weight:700;color:var(--ink-2);}
+  p{margin:10px 0;}
+
+  /* ---------- 表格 ---------- */
+  table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:12.5px;}
+  th{
+    background:var(--navy);color:#fff;text-align:left;padding:8px 10px;
+    font-weight:600;font-size:12px;line-height:1.5;vertical-align:middle;
+  }
+  td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top;line-height:1.65;}
+  tbody tr:nth-child(even){background:#fbfcfd;}
+  td.num,th.num{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  table.compact td,table.compact th{padding:6px 9px;}
+  .t-cap{font-size:11.5px;color:var(--ink-3);margin:2px 0 16px;}
+
+  code{
+    background:#f2f4f7;border:1px solid var(--line);border-radius:3px;
+    padding:1px 5px;font-size:12px;
+    font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;
+  }
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;font-weight:700;white-space:nowrap;}
+  .p0{background:#fdecea;color:var(--red);border:1px solid #f5c6c1;}
+  .p1{background:#fdf4e3;color:var(--amber);border:1px solid #f0dfb5;}
+  .p2{background:#eef2f6;color:var(--ink-2);border:1px solid var(--line-2);}
+
+  /* ---------- 公式 ---------- */
+  .formula{
+    background:var(--navy);color:#fff;padding:18px 22px;border-radius:4px;
+    margin:16px 0;font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;line-height:2;
+  }
+  .formula em{color:var(--orange);font-style:normal;font-weight:700;}
+  .formula small{display:block;color:#9aa7b4;font-size:11px;margin-top:8px;font-family:inherit;}
+
+  ul,ol{margin:10px 0;padding-left:22px;}
+  li{margin:5px 0;}
+
+  /* ---------- 计算器 ---------- */
+  .calc{border:1px solid var(--line-2);border-radius:6px;overflow:hidden;margin:18px 0;}
+  .calc-h{background:var(--bg-soft);padding:12px 16px;font-weight:700;border-bottom:1px solid var(--line);font-size:13px;}
+  .calc-b{padding:16px;}
+  .rows{display:grid;grid-template-columns:1fr 90px 70px;gap:6px 12px;align-items:center;font-size:13px;}
+  .rows label{color:var(--ink-2);}
+  .rows input{
+    width:100%;padding:5px 8px;border:1px solid var(--line-2);border-radius:3px;
+    font-size:13px;text-align:right;font-family:inherit;color:var(--ink);
+  }
+  .rows .w{font-size:11px;color:var(--ink-3);text-align:right;}
+  .calc-f{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--line-2);
+  }
+  .big{font-size:34px;font-weight:800;line-height:1;color:var(--navy);font-variant-numeric:tabular-nums;}
+  .grade{font-size:13px;font-weight:700;padding:5px 14px;border-radius:3px;color:#fff;background:var(--ink-3);}
+  .chk{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px;}
+
+  /* ---------- 目录 ---------- */
+  .toc{border:1px solid var(--line);background:var(--bg-soft);border-radius:4px;padding:16px 22px;margin:24px 0 8px;font-size:13px;}
+  .toc ol{columns:2;column-gap:36px;margin:6px 0 0;padding-left:20px;}
+  .toc a{color:var(--ink);text-decoration:none;border-bottom:1px dotted transparent;}
+  .toc a:hover{border-bottom-color:var(--ink-3);}
+
+  .foot{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink-3);}
+
+  @media print{
+    body{background:#fff;}
+    .page{max-width:none;box-shadow:none;padding:0;margin:0;}
+    h2{page-break-after:avoid;}
+    table,.calc,.note,.formula{page-break-inside:avoid;}
+    @page{size:A4;margin:18mm 16mm;}
+  }
+  @media (max-width:720px){
+    .page{padding:28px 18px;}
+    .figs{grid-template-columns:repeat(2,1fr);}
+    .toc ol{columns:1;}
+    .rows{grid-template-columns:1fr 70px;}
+    .rows .w{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ============ 封面 ============ -->
+<div class="cover">
+  <div class="kicker">Amazon Listing Scoring Standard</div>
+  <h1>亚马逊 CDQ Listing 打分标准</h1>
+  <p class="sub">Composite Data Quality · 六维加权 100 分制 · 含红线筛查、逐项扣分细则与打分底稿</p>
+  <div class="meta">
+    <span>版本 v1.0</span>
+    <span>编制 2026-12-11</span>
+    <span>适用站点 US / UK / DE / FR / IT / ES / JP / CA / AU</span>
+    <span>适用对象 单个父 ASIN（含全部子体）</span>
+  </div>
+</div>
+
+<div class="figs">
+  <div class="fig"><b>100</b><small>总分制<br>0–100 分</small></div>
+  <div class="fig"><b>4</b><small>一票否决<br>红线类型</small></div>
+  <div class="fig"><b>6</b><small>加权维度<br>30/25/20/15/5/5</small></div>
+  <div class="fig"><b>5</b><small>档位<br>90/80/70/50 切分</small></div>
+  <div class="fig"><b>80</b><small>A 级合格线<br>官方完整度基准</small></div>
+</div>
+
+<div class="note warn">
+  <b>先说口径，再谈分数。</b>亚马逊从未公开 CDQ 的完整权重表与扣分公式。本文件由三部分拼成：
+  ① 亚马逊官方已公开的硬规则（标题 75 字符、图片 1000px、Listing 完整度 80 分 A 级等）；
+  ② 多个独立信源交叉一致的六维权重（30/25/20/15/5/5）；
+  ③ <b>本文件自行定义的量化判定阈值</b>——把"媒体口中模糊的『填写率』『一致』"翻译成可执行、可复核的数字。
+  因此它可以用来<b>内部横向对比、定位短板、验收整改</b>，但<b>不等于亚马逊后台那个真实分数</b>，不要拿它对客户承诺"你后台是 87 分"。
+</div>
+
+<div class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#s1">计分总框架</a></li>
+    <li><a href="#s2">第一阶段：一票否决筛查</a></li>
+    <li><a href="#s3">第二阶段：六维加权打分</a></li>
+    <li><a href="#s4">特殊情形与降级规则</a></li>
+    <li><a href="#s5">档位定义与处置动作</a></li>
+    <li><a href="#s6">提分优先级（ROI 排序）</a></li>
+    <li><a href="#s7">打分工作底稿 + 计算器</a></li>
+    <li><a href="#s8">附录：黑名单与来源</a></li>
+  </ol>
+</div>
+
+<!-- ============ 1 总框架 ============ -->
+<h2 id="s1"><span class="no">01</span>计分总框架</h2>
+
+<p>CDQ 不是一个"边看边给分"的模型，而是<b>两段式闸门结构</b>：先过红线，再算加权分。红线不过，后面六维拿满分也没用——这是它跟旧版 IDQ 最本质的区别。</p>
+
+<div class="formula">
+  总分 = <em>红线闸门</em>( ASIN ) × Σ ( 维度子分<sub>i</sub> × 权重<sub>i</sub> )
+  <small>
+  子分 ∈ [0, 100]，权重合计 100%。<br>
+  红线命中 → 闸门 = 0，总分直接归零，六维不再计算。
+  </small>
+</div>
+
+<h3>三条计分原则</h3>
+<table>
+  <thead><tr><th style="width:130px">原则</th><th>含义</th><th style="width:270px">实操含义</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>以父 ASIN 为单位</b></td>
+      <td>变体首次进入核心考核（20% 权重），评的是父体 + 全部子体的整体数据质量，不是单条子链接。</td>
+      <td>12 个子体里 1 个命名乱、1 个属性空，整条父体一起扣。</td>
+    </tr>
+    <tr>
+      <td><b>填错 &gt; 没填</b></td>
+      <td>空缺是扣分，填错是清零。"填了但和实物不符"是 CDQ 打击的头号目标。</td>
+      <td>拿不准的属性宁可留空，也不要填一个大致对的数。</td>
+    </tr>
+    <tr>
+      <td><b>一致性大于丰富度</b></td>
+      <td>系统做的是跨字段交叉验证：标题 ↔ 属性 ↔ 五点 ↔ 图片 ↔ A+。四者说法必须同源。</td>
+      <td>所有参数以工厂规格书为唯一真源，改一处必须同步改全部字段。</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============ 2 红线 ============ -->
+<h2 id="s2"><span class="no">02</span>第一阶段：一票否决筛查</h2>
+
+<p>进分之前先跑一轮逻辑交叉验证。下面 4 类，<b>R1–R3 命中即总分归零（D 级）</b>，R4 单独按"属性维归零 + 总分封顶 50"处理——因为属性大面积空缺是能力/流程问题，不等于造假。</p>
+
+<table class="compact">
+  <thead>
+    <tr>
+      <th style="width:44px">编号</th><th style="width:132px">红线</th><th>判定口径（命中即触发）</th><th style="width:170px">取证方式</th><th style="width:110px">处置</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="num"><b>R1</b></td>
+      <td><b>标题与事实矛盾</b></td>
+      <td>同一事实在标题 / 结构化属性 / 五点 / 主图 / A+ 中出现两种互斥表述。典型：标题写 100% Cotton，属性填 Polyester；标题写 30h 续航，五点写 18h。</td>
+      <td>拉出该 ASIN 全部字段，做一张"事实对照表"，逐项比材质、容量、尺寸、功率、数量、适用机型。</td>
+      <td><span class="pill p0">总分 = 0</span></td>
+    </tr>
+    <tr>
+      <td class="num"><b>R2</b></td>
+      <td><b>变体结构违规</b></td>
+      <td>同一父体下挂载不同品类或不同用途的产品（鞋 + 衬衫）；或变体主题错配（尺码信息填进颜色字段）；或父子关系不成立。</td>
+      <td>后台"变体"标签逐个子体核对 Theme 字段与子体属性映射。</td>
+      <td><span class="pill p0">总分 = 0</span></td>
+    </tr>
+    <tr>
+      <td class="num"><b>R3</b></td>
+      <td><b>核心参数造假</b></td>
+      <td>前 6 项关键属性（Band A）出现与实物不符的事实性错误：功率虚标、容量虚标、材质造假、尺寸虚构。</td>
+      <td>对照工厂规格书 / 第三方检测报告 / 实拍测量。</td>
+      <td><span class="pill p0">总分 = 0</span></td>
+    </tr>
+    <tr>
+      <td class="num"><b>R4</b></td>
+      <td><b>核心属性大面积空缺</b></td>
+      <td>本品类前 10 项行业核心属性中，<b>填写率 &lt; 50%</b>（即填写 ≤ 4 项）；或 Band A 前 6 项缺失 &gt; 3 项。</td>
+      <td>后台"商品信息质量"面板导出缺失属性清单；或对照类目筛选器字段逐项核。</td>
+      <td><span class="pill p1">属性 = 0<br>总分 ≤ 50</span></td>
+    </tr>
+  </tbody>
+</table>
+<p class="t-cap">R4 的"Top10 属性"清单因类目而异，取自后台"商品信息质量"里带 <code>!</code> 提示的字段，不要用通用模板套。</p>
+
+<div class="note">
+  <b>为什么把 R4 从"归零"里拆出来：</b>多个信源把 4 条并列称为"一票否决"，但真正会被判"信息不实"的只有 R1–R3。R4 属于信息不完整，亚马逊的处置是"关闭自然流量推荐 + 扣分"，不是 D 级清零。本文件按<b>处置后果</b>而非"信源措辞"归类，避免把小问题说成大事故。
+</div>
+
+<!-- ============ 3 六维 ============ -->
+<h2 id="s3"><span class="no">03</span>第二阶段：六维加权打分</h2>
+
+<p>通过红线后进入打分。六个维度、合计 100 分，<b>属性 + 标题 = 55 分</b>，是决定档位的主战场；五点 + A+ 只有 10 分，属于"顺手拿满、别在这浪费时间"的区域。</p>
+
+<table>
+  <thead>
+    <tr><th class="num" style="width:44px">序</th><th style="width:150px">维度</th><th class="num" style="width:70px">权重</th><th class="num" style="width:90px">满分</th><th>考核实质</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num">1</td><td><b>结构化属性</b></td><td class="num">30%</td><td class="num">30</td><td>核心参数填没填全、填得准不准</td></tr>
+    <tr><td class="num">2</td><td><b>标题质量</b></td><td class="num">25%</td><td class="num">25</td><td>合规、简洁、核心词位置、无堆砌</td></tr>
+    <tr><td class="num">3</td><td><b>变体质量</b></td><td class="num">20%</td><td class="num">20</td><td>结构合法、命名统一、属性映射正确</td></tr>
+    <tr><td class="num">4</td><td><b>图片与图文匹配</b></td><td class="num">15%</td><td class="num">15</td><td>数量、规格、缺陷、与文案一致性</td></tr>
+    <tr><td class="num">5</td><td><b>五点描述</b></td><td class="num">5%</td><td class="num">5</td><td>条数与单条字符上限</td></tr>
+    <tr><td class="num">6</td><td><b>A+ 内容</b></td><td class="num">5%</td><td class="num">5</td><td>是否搭建、是否完整</td></tr>
+  </tbody>
+</table>
+
+<!-- 3.1 属性 -->
+<h3>3.1 结构化属性<span class="wt">30 分</span></h3>
+
+<div class="formula">
+  属性子分 = ( 准确且已填的 Top10 属性数 ÷ 10 ) × 100
+  <br>折合总分 = 属性子分 × 30%
+  <small>单条属性价值：10 子分 = 3 总分。</small>
+</div>
+
+<table class="compact">
+  <thead><tr><th style="width:150px">情形</th><th class="num" style="width:96px">属性子分</th><th class="num" style="width:96px">折合总分</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>Top10 全部填写且准确</td><td class="num">100</td><td class="num">30</td><td>满分，且必须通过一致性核对</td></tr>
+    <tr><td>填 8 项缺失 2 项</td><td class="num">80</td><td class="num">24</td><td>最常见状态</td></tr>
+    <tr><td>填 5 项缺失 5 项</td><td class="num">50</td><td class="num">15</td><td>刚好卡在 R4 红线边缘</td></tr>
+    <tr><td>填写 ≤ 4 项</td><td class="num">0</td><td class="num">0</td><td>触发 R4，总分同时封顶 50</td></tr>
+  </tbody>
+</table>
+
+<h4>什么算"已填"、什么算"没填"</h4>
+<table class="compact">
+  <thead><tr><th style="width:230px">写法</th><th class="num" style="width:80px">计入</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><td>填入具体值：<code>Cotton 100%</code>、<code>30 x 12 x 8 cm</code></td><td class="num">✔ 计入</td><td>可被系统解析为结构化事实</td></tr>
+    <tr><td>占位符：<code>N/A</code>、<code>Other</code>、<code>--</code>、<code>0</code>、<code>无</code></td><td class="num">✘ 不计</td><td>等同于未填，且部分站点算"信息不实"</td></tr>
+    <tr><td>与标题/图片矛盾的值</td><td class="num">✘ 不计</td><td>按缺失处理，同时触发 R1</td></tr>
+    <tr><td>塞进标题但不进属性字段</td><td class="num">✘ 不计</td><td>CDQ 只认结构化字段，正文里的描述无效</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>最容易被漏的一组：</b>原产国（COO）、制造商、单位计数（Unit Count）、尺寸（长宽高分开填而非塞进一个字符串）、适龄范围。这几项在多数类目里都进 Top10，且几乎不影响买家阅读，所以常年被漏——<b>性价比最高的 5 分就在这里</b>。
+</div>
+
+<!-- 3.2 标题 -->
+<h3>3.2 标题质量<span class="wt">25 分</span></h3>
+
+<p>标题是唯一采用"硬性归零 + 软性扣分"双层的维度。P0 项是官方明文规则，命中不扣分而是<b>该项直接 0 分</b>；P1 项是质量项，从 25 分往下扣。</p>
+
+<h4>P0 · 硬性规则（任一命中 → 标题维度 = 0，即丢掉 25 分）</h4>
+<table class="compact">
+  <thead><tr><th style="width:150px">项目</th><th style="width:190px">阈值</th><th>说明与例外</th></tr></thead>
+  <tbody>
+    <tr><td><b>字符长度</b></td><td>&gt; 75 字符</td><td>2026 新规主流口径为 75；媒体类（Books/Music/DVD/Video/Software）豁免；日本站历史建议 ≤ 50</td></tr>
+    <tr><td><b>禁用字符</b></td><td>含 <code>! $ ? _ { } ^ ¬ ¦</code></td><td>允许 <code>- / , &amp; . ( ) " '</code> 与单位缩写 <code>cm oz in kg ml lb ft mm g W V Ah Hz</code></td></tr>
+    <tr><td><b>促销词</b></td><td>含 <code>sale / free shipping / best seller / #1 / hot item / 热销 / 正品 / 包邮 / 限时 / 秒杀</code> 等</td><td>多语言黑名单，见附录 A</td></tr>
+    <tr><td><b>主观夸张词</b></td><td>含 <code>perfect / amazing / 顶级 / 神器 / 极致 / 完美</code> 等</td><td>见附录 A</td></tr>
+    <tr><td><b>全大写</b></td><td>整段或连续 3 词以上全大写</td><td>品牌名本身全大写可豁免</td></tr>
+    <tr><td><b>与事实矛盾</b></td><td>与属性/图片/五点冲突</td><td>同时触发 R1，总分归零</td></tr>
+  </tbody>
+</table>
+
+<h4>P1 · 质量规则（从 25 分起扣，每条 −5，扣到 0 为止）</h4>
+<table class="compact">
+  <thead><tr><th style="width:170px">项目</th><th style="width:200px">判定口径</th><th class="num" style="width:70px">扣分</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>品牌未前置</td><td>首词不是品牌名</td><td class="num">−5</td><td>官方明确要求品牌开头</td></tr>
+    <tr><td>核心词位置偏后</td><td>主关键词起始位置 &gt; 第 50 字符</td><td class="num">−5</td><td>移动端首屏约 60 字符截断，50 留安全余量</td></tr>
+    <tr><td>重复词堆砌</td><td>同一实义词出现 &gt; 2 次</td><td class="num">−5</td><td>介词/连词/冠词（in on with for the a 等 18 个虚词）不计</td></tr>
+    <tr><td>缺产品类型词</td><td>标题里没有本品类的核心名词</td><td class="num">−5</td><td>系统要靠它做类目归属</td></tr>
+    <tr><td>大小写/数字不规范</td><td>非标题式大小写、或数字用汉字写</td><td class="num">−5</td><td>优先阿拉伯数字</td></tr>
+  </tbody>
+</table>
+
+<div class="note ok">
+  <b>满分标题的结构模板：</b><code>品牌 + 产品类型词 + 核心规格/数量 + 关键差异点 + 适用对象</code>，控制在 60–75 字符。<br>
+  例：<code>ACME Insulated Water Bottle 32oz Stainless Steel Leak-Proof for Gym Travel</code>（74 字符，品牌前置，产品类型第 2 词出现，无促销词，无堆砌）。
+</div>
+
+<!-- 3.3 变体 -->
+<h3>3.3 变体质量<span class="wt">20 分</span></h3>
+
+<p>CDQ 相对 IDQ 最大的结构性新增项。评的是<b>父体整体的变体治理水平</b>，三个子项各自独立判分。</p>
+
+<table>
+  <thead><tr><th style="width:170px">子项</th><th class="num" style="width:70px">分值</th><th>满分条件</th><th class="num" style="width:90px">部分给分</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>结构合法性</b></td><td class="num">8</td>
+      <td>父子关系成立；父体下全部子体同品类、同用途；变体主题（Theme）与子体属性字段对应正确；父体本身不填子体级属性。</td>
+      <td class="num">违规 = 0<br>（且触发 R2）</td>
+    </tr>
+    <tr>
+      <td><b>命名一致性</b></td><td class="num">6</td>
+      <td>全部子体的颜色/尺码/容量/口味命名，语言一致（全英文或全本地语，不混用）、单位一致（不混 inch 与 cm）、格式一致（不混 Small 与 S、不混 2-Pack 与 2 件装）。</td>
+      <td class="num">部分统一 = 3<br>混乱 = 0</td>
+    </tr>
+    <tr>
+      <td><b>属性映射正确</b></td><td class="num">6</td>
+      <td>每个子体的差异属性填在<b>对应的主题字段</b>里（颜色进 Color、尺码进 Size），不与标题/图片冲突；不存在"把尺码写进颜色字段"这类错配。</td>
+      <td class="num">错配 = 0</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>变体是 20 分的"隐形炸弹"：</b>它不体现在任何单个页面上，而是散在后台。一个 20 子体的父链接，只要有 2 个子体用了不同的命名体系，命名一致性就只能给 3 分——<b>你自己看不到，但系统看得一清二楚</b>。这是绝大多数卖家 CDQ 停在 70 分段的真实原因。
+</div>
+
+<!-- 3.4 图片 -->
+<h3>3.4 图片与图文匹配<span class="wt">15 分</span></h3>
+
+<p>先判"有没有缺陷"，再按图片数量落在四档。</p>
+
+<h4>缺陷判定（4 类，命中任一即"有缺陷"）</h4>
+<table class="compact">
+  <thead><tr><th style="width:150px">缺陷</th><th style="width:200px">判定口径</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>低分辨率</td><td>长边 &lt; 1000 px</td><td>官方要求 ≥1000×1000，低于则无法缩放</td></tr>
+    <tr><td>非正方形</td><td>宽高比 ≠ 1:1</td><td>影响搜索结果页展示</td></tr>
+    <tr><td>有水印/贴片</td><td>含水印、logo 角标、促销文字框</td><td>主图尤其严格</td></tr>
+    <tr><td>主图非白底</td><td>主图背景不是纯白（含灰底、场景底）</td><td>主图专用规则</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <thead><tr><th class="num" style="width:90px">图片数量</th><th class="num" style="width:110px">无缺陷</th><th class="num" style="width:110px">有缺陷</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td class="num">≥ 4 张</td><td class="num"><b>15 分</b></td><td class="num">6 分</td><td>数量分拿满，缺陷吃掉 9 分</td></tr>
+    <tr><td class="num">&lt; 4 张</td><td class="num">9 分</td><td class="num">0 分</td><td>数量不够是主要失分原因</td></tr>
+    <tr><td class="num">0 张</td><td class="num" colspan="2"><b>0 分</b>（无主图，属严重缺陷）</td><td>链接基本无法展示</td></tr>
+  </tbody>
+</table>
+
+<h4>结构建议（不加分，但影响转化与审核）</h4>
+<p>1 张白底正面主图 + 1 张细节图（材质/工艺）+ 1 张尺寸图 + 1 张功能/使用效果图 + 1 张场景图。上限 9 张。<b>尺寸图与五点、属性里的数字必须同源</b>，这是"图文匹配"最容易翻车的地方。</p>
+
+<!-- 3.5 五点 -->
+<h3>3.5 五点描述<span class="wt">5 分</span></h3>
+
+<table class="compact">
+  <thead><tr><th style="width:230px">情形</th><th class="num" style="width:80px">得分</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>5–6 条，且每条 ≤ 500 字符、无促销词</td><td class="num"><b>5</b></td><td>满分区间，别超越 6 条</td></tr>
+    <tr><td>5–6 条，但单条超长或含违规词</td><td class="num">2.5</td><td>合规优先于数量</td></tr>
+    <tr><td>3–4 条</td><td class="num">2.5</td><td>条数不足</td></tr>
+    <tr><td>&lt; 3 条</td><td class="num">0</td><td>严重不足</td></tr>
+  </tbody>
+</table>
+<p>只有 5 分，但从 0 补到 5 只要一次编辑——<b>ROI 极高，属于"今天就能做完"的事</b>。内容上覆盖五个问题即可：材质可靠性、尺寸适配、使用场景、关键局限、与竞品差异。</p>
+
+<!-- 3.6 A+ -->
+<h3>3.6 A+ 内容<span class="wt">5 分</span></h3>
+
+<table class="compact">
+  <thead><tr><th style="width:230px">情形</th><th class="num" style="width:80px">得分</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>完整 A+ 页面（≥3 个模块含图文）</td><td class="num"><b>5</b></td><td>高级 A+ / 品牌故事可计入</td></tr>
+    <tr><td>仅品牌故事或单模块简版</td><td class="num">3</td><td>聊胜于无</td></tr>
+    <tr><td>无 A+</td><td class="num">0</td><td>直接扣满 5 分</td></tr>
+  </tbody>
+</table>
+<p>A+ 图里的参数也必须与属性一致。图文对不上，在一致性维度里会被反复扣。</p>
+
+<!-- ============ 4 特殊情形 ============ -->
+<h2 id="s4"><span class="no">04</span>特殊情形与降级规则</h2>
+
+<h3>4.1 孤儿 ASIN：权重按比例重分配</h3>
+<p>既不是父体、也不是任何父体子体的独立 ASIN（"孤儿"），没有变体可评。此时<b>不是给 0 分，而是把变体那 20% 按比例摊给其余五维</b>，否则每一条独立链接都会凭空丢 20 分，横向对比就失真了。</p>
+
+<table class="compact">
+  <thead><tr><th style="width:180px">维度</th><th class="num" style="width:110px">常规权重</th><th class="num" style="width:140px">孤儿 ASIN 权重</th></tr></thead>
+  <tbody>
+    <tr><td>结构化属性</td><td class="num">30.0%</td><td class="num">37.5%</td></tr>
+    <tr><td>标题质量</td><td class="num">25.0%</td><td class="num">31.25%</td></tr>
+    <tr><td>变体质量</td><td class="num">20.0%</td><td class="num">—（不适用）</td></tr>
+    <tr><td>图片</td><td class="num">15.0%</td><td class="num">18.75%</td></tr>
+    <tr><td>五点</td><td class="num">5.0%</td><td class="num">6.25%</td></tr>
+    <tr><td>A+</td><td class="num">5.0%</td><td class="num">6.25%</td></tr>
+  </tbody>
+</table>
+
+<h3>4.2 数据缺失：标 null，不要猜</h3>
+<p>打分最大的污染源是"没数据时拍脑袋给满分"。缺字段时该维度记 <code>null</code> 并写明原因，总分只按有数据的维度折算，同时在报告里单列"数据缺口"，让读者一眼看出低分是<b>真的差</b>还是<b>没测到</b>。</p>
+
+<table class="compact">
+  <thead><tr><th style="width:190px">缺失字段</th><th style="width:150px">受影响维度</th><th>处理</th></tr></thead>
+  <tbody>
+    <tr><td>后台属性导出</td><td>结构化属性</td><td>记 null，不得用"通用模板"顶替判分</td></tr>
+    <tr><td>变体结构信息</td><td>变体质量</td><td>记 null；若确认无可变性，走 4.1 重分配</td></tr>
+    <tr><td>图片组</td><td>图片</td><td>记 null，不得假设"应该有 7 张"</td></tr>
+    <tr><td>五点 / A+ 状态</td><td>五点 / A+</td><td>记 null，不计入分母</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3 多站点差异</h3>
+<table class="compact">
+  <thead><tr><th style="width:110px">站点</th><th>差异点</th></tr></thead>
+  <tbody>
+    <tr><td>US / EU</td><td>按本文件标准执行，标题 75 字符</td></tr>
+    <tr><td>JP</td><td>标题建议 ≤ 50 字符（全角计数更严），其余同</td></tr>
+    <tr><td>媒体类目</td><td>Books / Music / DVD / Video / Software 豁免 75 字符规则</td></tr>
+    <tr><td>中东（Souq）</td><td>是否执行 75 字符新规存疑，以后台提示为准</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 5 档位 ============ -->
+<h2 id="s5"><span class="no">05</span>档位定义与处置动作</h2>
+
+<table>
+  <thead>
+    <tr><th class="num" style="width:90px">分数</th><th style="width:120px">档位</th><th style="width:150px">系统侧含义</th><th>处置动作</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="num"><b>90–100</b></td><td><b>Optimized</b><br>优秀</td>
+      <td>自然流量权重高，促销位准入无碍</td>
+      <td>保持现状，季度巡检；把资源转去新品</td>
+    </tr>
+    <tr>
+      <td class="num"><b>80–89</b></td><td><b>Great</b><br>良好</td>
+      <td>达标（对齐官方 A 级 80 分基准）</td>
+      <td>补齐剩余 Top10 属性即可上 90，成本极低</td>
+    </tr>
+    <tr>
+      <td class="num"><b>70–79</b></td><td><b>Good</b><br>及格</td>
+      <td>能正常出单，但流量分配处于劣势</td>
+      <td>重点查变体与图片，这两处最容易一次补回 10–20 分</td>
+    </tr>
+    <tr>
+      <td class="num"><b>50–69</b></td><td><b>Fair</b><br>待改善</td>
+      <td>自然曝光受抑制，广告转化效率同步下降</td>
+      <td>先查是否踩红线；没有红线就集中攻属性 + 标题（合计 55 分）</td>
+    </tr>
+    <tr>
+      <td class="num"><b>0–49</b></td><td><b>Poor</b><br>差</td>
+      <td>可能被隐性限流，投广告也难起量</td>
+      <td>按"重建"处理：重写标题、重填属性、重整变体，不做局部修补</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note warn">
+  <b>关于 80 分这条线：</b>亚马逊官方《Listing 完整度打分表》明确"80 分以上（A 级）视为完整度合格，建议以 80 分为自我诊断基准"。CDQ 的社区档位通常把 90 定为优秀线。<b>实操上把 80 当及格、90 当目标</b>——80 以下不用讨论优化技巧，先把该填的填完。
+</div>
+
+<!-- ============ 6 ROI ============ -->
+<h2 id="s6"><span class="no">06</span>提分优先级（ROI 排序）</h2>
+
+<p>同样的 10 分，有的要拍片子，有的只要点几下。按"每小时可得分数"排序，先做前三行就能从 60 分段进到 85 分段。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th class="num" style="width:44px">优先级</th><th style="width:190px">动作</th><th class="num" style="width:80px">可得分数</th><th class="num" style="width:80px">预计工时</th><th>备注</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="num"><span class="pill p0">P0</span></td><td>补齐 Top10 属性（含 COO、尺寸、单位计数）</td><td class="num">最高 +30</td><td class="num">1 h</td>
+      <td>纯后台填写，无需素材，单位时间回报最高</td>
+    </tr>
+    <tr>
+      <td class="num"><span class="pill p0">P0</span></td><td>标题重写至 60–75 字符合规版</td><td class="num">最高 +25</td><td class="num">0.5 h</td>
+      <td>一条文案解决，注意核心词位置</td>
+    </tr>
+    <tr>
+      <td class="num"><span class="pill p0">P0</span></td><td>搭建 A+ 页面</td><td class="num">+5</td><td class="num">2 h</td>
+      <td>有品牌备案就能做，一次搭好长期有效</td>
+    </tr>
+    <tr>
+      <td class="num"><span class="pill p1">P1</span></td><td>五点补到 5–6 条，压到 500 字符内</td><td class="num">+5</td><td class="num">0.5 h</td>
+      <td>顺手做完</td>
+    </tr>
+    <tr>
+      <td class="num"><span class="pill p1">P1</span></td><td>图片补到 ≥4 张并消除 4 类缺陷</td><td class="num">最高 +15</td><td class="num">3–5 d</td>
+      <td>要拍摄/修图，周期长，尽早排期</td>
+    </tr>
+    <tr>
+      <td class="num"><span class="pill p1">P1</span></td><td>变体规范：统一命名、修正主题错配</td><td class="num">最高 +20</td><td class="num">2–4 h</td>
+      <td>子体多时枯燥但无门槛；拆分重挂有风险，先改命名</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note ok">
+  <b>执行顺序建议：</b>P0 三项（3.5 小时）→ 五点 → 图片排期 → 变体治理。<br>
+  原因：属性和标题是<b>闸门型</b>得分（不做就一直是 0，做了立刻满），图片变体是<b>修补型</b>得分（本来有部分分，边际收益小）。<b>先把闸门打开，再补木桶短板。</b>
+</div>
+
+<!-- ============ 7 底稿 ============ -->
+<h2 id="s7"><span class="no">07</span>打分工作底稿 + 计算器</h2>
+
+<p>下面这张表可逐项打勾后汇总，也可以直接在右侧输入框填写子分（0–100）实时算总分。打印时建议按 A4 纵向、缩放 90%。</p>
+
+<div class="calc">
+  <div class="calc-h">CDQ 实时计算器 · 输入各维度子分（0–100）</div>
+  <div class="calc-b">
+    <div class="rows">
+      <label for="i-attr">结构化属性</label>
+      <input id="i-attr" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 30%</div>
+
+      <label for="i-title">标题质量</label>
+      <input id="i-title" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 25%</div>
+
+      <label for="i-var">变体质量</label>
+      <input id="i-var" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 20%</div>
+
+      <label for="i-img">图片</label>
+      <input id="i-img" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 15%</div>
+
+      <label for="i-bul">五点描述</label>
+      <input id="i-bul" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 5%</div>
+
+      <label for="i-ap">A+ 内容</label>
+      <input id="i-ap" type="number" min="0" max="100" value="0" step="1">
+      <div class="w">权重 5%</div>
+    </div>
+
+    <div class="calc-f">
+      <div>
+        <div style="font-size:11px;color:var(--ink-3);letter-spacing:.1em;">CDQ 总分</div>
+        <div class="big" id="total">0.0</div>
+      </div>
+      <div class="grade" id="grade">Poor</div>
+      <label class="chk"><input type="checkbox" id="orphan"> 孤儿 ASIN（无变体，权重重分配）</label>
+    </div>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr><th style="width:150px">维度</th><th class="num" style="width:70px">满分</th><th class="num" style="width:80px">实得</th><th style="width:210px">扣分原因</th><th>证据 / 待办</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>结构化属性</td><td class="num">30</td><td class="num"></td><td>缺失：____ / 造假：____</td><td></td></tr>
+    <tr><td>标题质量</td><td class="num">25</td><td class="num"></td><td>P0 ____ / P1 ____</td><td></td></tr>
+    <tr><td>变体质量</td><td class="num">20</td><td class="num"></td><td>结构 ____ / 命名 ____ / 映射 ____</td><td></td></tr>
+    <tr><td>图片</td><td class="num">15</td><td class="num"></td><td>数量 ____ / 缺陷 ____</td><td></td></tr>
+    <tr><td>五点描述</td><td class="num">5</td><td class="num"></td><td>条数 ____ / 超长 ____</td><td></td></tr>
+    <tr><td>A+ 内容</td><td class="num">5</td><td class="num"></td><td>____</td><td></td></tr>
+    <tr style="background:#eef2f6;">
+      <td><b>合计</b></td><td class="num"><b>100</b></td><td class="num"><b></b></td><td colspan="2">红线命中：☐ 无 ☐ R1 ☐ R2 ☐ R3 ☐ R4</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>算例：一条真实感很强的 62 分链接</h3>
+<table class="compact">
+  <thead><tr><th style="width:150px">维度</th><th class="num" style="width:90px">子分</th><th class="num" style="width:90px">权重</th><th class="num" style="width:90px">贡献</th><th>诊断</th></tr></thead>
+  <tbody>
+    <tr><td>结构化属性</td><td class="num">50</td><td class="num">30%</td><td class="num">15.0</td><td>只填了 5 项，COO/尺寸/单位计数全空</td></tr>
+    <tr><td>标题质量</td><td class="num">60</td><td class="num">25%</td><td class="num">15.0</td><td>无硬伤，但品牌没前置、核心词在第 70 字符</td></tr>
+    <tr><td>变体质量</td><td class="num">90</td><td class="num">20%</td><td class="num">18.0</td><td>结构干净，仅命名语言混用</td></tr>
+    <tr><td>图片</td><td class="num">40</td><td class="num">15%</td><td class="num">6.0</td><td>6 张图，但主图是浅灰底</td></tr>
+    <tr><td>五点描述</td><td class="num">50</td><td class="num">5%</td><td class="num">2.5</td><td>只有 4 条</td></tr>
+    <tr><td>A+ 内容</td><td class="num">100</td><td class="num">5%</td><td class="num">5.0</td><td>已搭完整 A+</td></tr>
+    <tr style="background:#eef2f6;">
+      <td><b>合计</b></td><td class="num">—</td><td class="num">100%</td><td class="num"><b>61.5</b></td><td><b>Fair 档</b>——问题集中在属性与标题，正是最好改的两块</td></tr>
+  </tbody>
+</table>
+<p>把属性和标题改到位（3.5 小时工作量）：属性 50→100 加 15 分，标题 60→100 加 10 分，这条链接直接到 <b>86.5 分</b>，跨进 Great 档。</p>
+
+<!-- ============ 8 附录 ============ -->
+<h2 id="s8"><span class="no">08</span>附录</h2>
+
+<h3>附录 A · 标题禁用词清单（节选）</h3>
+<table class="compact">
+  <thead><tr><th style="width:130px">类别</th><th>示例</th></tr></thead>
+  <tbody>
+    <tr><td>促销类</td><td>free shipping, best seller, hot item, sale, discount, cheap, bargain, new arrival, top rated, #1, best price, lowest price, limited time, free gift, buy now, hurry, special offer, exclusive deal, money back, risk free, 100% satisfaction</td></tr>
+    <tr><td>促销类（中）</td><td>免运费、热销、爆款、第一、精品、优质、特价、促销、降价、包邮、赠品、热卖、正品、限时、抢购、秒杀、超值、亏本、官方授权、高品质</td></tr>
+    <tr><td>主观夸张类</td><td>amazing, incredible, perfect, awesome, stunning, fantastic, unbelievable, miracle, revolutionary, world class, cutting edge, state of the art</td></tr>
+    <tr><td>主观夸张类（中）</td><td>完美、惊艳、极佳、超强、顶级、神器、无敌、极致、豪华、高端大气</td></tr>
+    <tr><td>禁用字符</td><td><code>! $ ? _ { } ^ ¬ ¦</code></td></tr>
+  </tbody>
+</table>
+
+<h3>附录 B · 2026 硬规则速查</h3>
+<table class="compact">
+  <thead><tr><th style="width:190px">字段</th><th style="width:150px">阈值</th><th>补充</th></tr></thead>
+  <tbody>
+    <tr><td>标题 Title</td><td>≤ 75 字符</td><td>媒体类豁免；JP 建议 ≤ 50</td></tr>
+    <tr><td>商品亮点 Item Highlights</td><td>≤ 125 字符</td><td>≥ 3 个逗号分隔的短语（非完整句子）；前置条件：标题已 ≤ 75</td></tr>
+    <tr><td>五点 Bullet Points</td><td>5–6 条，单条 ≤ 500 字符</td><td>少于 3 条视为严重不足</td></tr>
+    <tr><td>后台关键词</td><td>≤ 250 字节</td><td>空格分隔，不重复标题/五点已有词，去停用词</td></tr>
+    <tr><td>图片</td><td>≥ 1000×1000 px，1:1</td><td>主图纯白底、无水印；最多 9 张</td></tr>
+  </tbody>
+</table>
+
+<h3>附录 C · 口径来源与可信度分级</h3>
+<table class="compact">
+  <thead><tr><th style="width:120px">等级</th><th style="width:180px">来源</th><th>提供什么</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>A · 官方</b></td>
+      <td><a href="https://m.media-amazon.com/images/G/28/AS/AGS/SU/CN_GS_Listing_Basics_1.4_Uploading.pdf">亚马逊《Listing 完整度打分表》</a>、<a href="https://m.media-amazon.com/images/G/28/TWGS/SU/Listing010001.pdf">Listing Quality Dashboard 说明</a></td>
+      <td>80 分 A 级基准、完整度分项、后台入口</td>
+    </tr>
+    <tr>
+      <td><b>B · 交叉一致</b></td>
+      <td><a href="https://www.amz123.com/t/MEJU0ST8">AMZ123 全解析</a>、<a href="https://www.upkuajing.com/knowledge/zixun/26244">跨境魔方</a>、<a href="https://www.upkuajing.com/knowledge/zixun/26108">跨境魔方（逻辑审查）</a></td>
+      <td>六维权重 30/25/20/15/5/5、4 类红线、CDQ vs IDQ 差异</td>
+    </tr>
+    <tr>
+      <td><b>C · 社区实现</b></td>
+      <td><a href="https://github.com/buluslan/amazon-listing-doctor">amazon-listing-doctor</a>（cdq_weights.json / cdq_score.py）</td>
+      <td>可执行的量化阈值：图片四档、五点三档、档位切分、孤儿权重重分配</td>
+    </tr>
+    <tr>
+      <td><b>D · 本文定义</b></td>
+      <td>本文件</td>
+      <td>标题 P0/P1 双层扣分、属性"已填"判定、A+ 三档、R4 单独处置</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>已知信源冲突（如实标注，不做调和）：</b>
+  <ul style="margin:6px 0 0;">
+    <li><b>图片权重说法不一</b>：部分媒体把图片列为"权重高"，但量化模型给 15%。本文件取 15%（可计算、多源一致）。</li>
+    <li><b>标题长度</b>：有文章写"175 字符以内"，与 75 字符新规明显冲突，属旧口径残留，不予采用。</li>
+    <li><b>五点满分线</b>：有文章说"≥3 条满分"，本文件取 5–6 条满分、3–4 条半档，更贴近主流执行口径。</li>
+    <li><b>能否直接看到 CDQ 分数</b>：有说"管理库存点详情可见"，也有说"官方未直接露出"。以后台实际显示为准，本文件不依赖该数值。</li>
+  </ul>
+</div>
+
+<div class="foot">
+  亚马逊 CDQ Listing 打分标准 v1.0 · 2026-12-11 编制<br>
+  本文件用于内部诊断与横向对比，非亚马逊官方评分工具。亚马逊未公开 CDQ 权重与扣分公式，官方口径请以 Seller Central「商品信息质量 / Listing Quality Dashboard」为准。
+</div>
+
+</div>
+
+<script>
+(function(){
+  var ids = ['i-attr','i-title','i-var','i-img','i-bul','i-ap'];
+  var wts = [0.30,0.25,0.20,0.15,0.05,0.05];
+  var names = {optimized:'Optimized',great:'Great',good:'Good',fair:'Fair',poor:'Poor'};
+  var colors = {'Optimized':'#1f7a4d','Great':'#2e7d32','Good':'#b8860b','Fair':'#d97706','Poor':'#c0392b'};
+
+  function gradeOf(t){
+    if(t>=90) return 'Optimized';
+    if(t>=80) return 'Great';
+    if(t>=70) return 'Good';
+    if(t>=50) return 'Fair';
+    return 'Poor';
+  }
+
+  function calc(){
+    var orphan = document.getElementById('orphan').checked;
+    var vals = ids.map(function(id){
+      var v = parseFloat(document.getElementById(id).value);
+      if(isNaN(v)) v = 0;
+      if(v<0) v = 0;
+      if(v>100) v = 100;
+      return v;
+    });
+    var w = wts.slice();
+    if(orphan){
+      w[2] = 0;
+      var remain = 1 - 0.20; // 0.8
+      w = w.map(function(x,i){ return i===2 ? 0 : x/remain; });
+    }
+    var total = 0;
+    for(var i=0;i<6;i++){ total += vals[i]*w[i]; }
+    var g = gradeOf(total);
+    document.getElementById('total').textContent = total.toFixed(1);
+    var el = document.getElementById('grade');
+    el.textContent = g;
+    el.style.background = colors[g];
+  }
+
+  ids.forEach(function(id){
+    document.getElementById(id).addEventListener('input', calc);
+  });
+  document.getElementById('orphan').addEventListener('change', calc);
+  calc();
+})();
+</script>
+</body>
+</html>
