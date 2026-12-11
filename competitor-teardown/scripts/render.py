@@ -466,11 +466,9 @@ def main(argv):
         return 2
     html = render(data)
     if out is None:
-        # 默认放进 reports/（和别的报告放一起，内容产出里更容易找）
-        base = src.parent
-        if base.name.lower() != "reports":
-            base = base / "reports"
-        out = base / (src.stem + ".html")
+        # 默认写到技能目录的 out/：工作台只会把「技能目录里新生成的文件」
+        # 收进 workspace/技能产出/ 并挂到对话里，写到别处就看不到文件卡片。
+        out = Path(__file__).resolve().parent.parent / "out" / (src.stem + ".html")
     if not out.is_absolute():
         out = src.parent / out
     out.parent.mkdir(parents=True, exist_ok=True)
