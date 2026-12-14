@@ -311,6 +311,94 @@ def render_html(title, targets, blocks, missing):
 </div></body></html>"""
 
 
+def write_xlsx(path, targets, blocks):
+    """导出 Excel：一行一个 SKU，每个周四列（计划/实际/差异/差异率）。"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "备货核对"
+
+    head = ["SPU", "SKU", "匹配"]
+    for t in targets:
+        head += [f"{t} 计划", f"{t} 实际", f"{t} 差异", f"{t} 差异率"]
+    ws.append(head)
+    for c in range(1, len(head) + 1):
+        cell = ws.cell(row=1, column=c)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", fgColor="F2F2F4")
+        cell.alignment = Alignment(horizontal="center")
+
+    gray = PatternFill("solid", fgColor="F7F7F9")
+    red = Font(color="C0392B")
+    green = Font(color="1A7F45")
+
+    for blk in blocks:
+        for r in blk["rows"]:
+            row = [blk["spu"], r["sku"], "是" if r["found"] else "未匹配"]
+            for wk in targets:
+                c = r["cells"][wk]
+                plan = c["plan"] if isinstance(c["plan"], (int, float)) else None
+                act = c["actual"]
+                diff = c["diff"]
+                rate = (diff / plan) if (diff is not None and plan) else None
+                row += [plan, round(act, 2), (round(diff, 2) if diff is not None else None),
+                        (round(rate, 4) if rate is not None else None)]
+            ws.append(row)
+            if not r["found"]:
+                for cc in range(1, len(head) + 1):
+                    ws.cell(row=ws.max_row, column=cc).font = red
+            else:
+                for wi, wk in enumerate(targets):
+                    diff = r["cells"][wk]["diff"]
+                    if diff is not None:
+                        cell = ws.cell(row=ws.max_row, column=4 + wi * 4)
+                        cell.font = green if diff >= 0 else red
+        # 块合计
+        row = [blk["spu"], f"合计（覆盖 {blk['matched']}/{blk['count']}）", ""]
+        for wk in targets:
+            tt = blk["total"][wk]
+            rate = (tt["diff"] / tt["plan"]) if tt["plan"] else None
+            row += [tt["plan"], round(tt["actual"], 2), round(tt["diff"], 2),
+                    (round(rate, 4) if rate is not None else None)]
+        ws.append(row)
+        for cc in range(1, len(head) + 1):
+            cell = ws.cell(row=ws.max_row, column=cc)
+            cell.font = Font(bold=True)
+            cell.fill = gray
+
+    for wi, t in enumerate(targets):
+        for j in range(4):
+            col = 4 + wi * 4 + j
+            ws.cell(row=1, column=col).alignment = Alignment(horizontal="center")
+    for c in range(1, len(head) + 1):
+        ws.column_dimensions[get_column_letter(c)].width = 14 if c <= 3 else 12
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            if isinstance(cell.value, float) and abs(cell.value) < 2:
+                cell.number_format = "0.0%"
+    ws.freeze_panes = "C2"
+
+    # 第二个 sheet：未匹配清单
+    if any(not r["found"] for blk in blocks for r in blk["rows"]):
+        ws2 = wb.create_sheet("未匹配 SKU")
+        ws2.append(["SPU", "SKU", "说明"])
+        for c in range(1, 4):
+            ws2.cell(row=1, column=c).font = Font(bold=True)
+        for blk in blocks:
+            for r in blk["rows"]:
+                if not r["found"]:
+                    ws2.append([blk["spu"], r["sku"], "领星这两个周没有该 local_sku 的销量记录"])
+        ws2.column_dimensions["A"].width = 14
+        ws2.column_dimensions["B"].width = 20
+        ws2.column_dimensions["C"].width = 46
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(path)
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("file", help="备货表 xlsx（工作区路径）")
@@ -379,14 +467,17 @@ def main(argv):
 
     blocks = build(rows, actuals, week_map, targets)
 
-    out_dir = ecom_workspace() / "reports"
+    # 输出到技能目录 out/：工作台会把这里的文件复制到「技能产出」，
+    # 并在对话里发文件卡片（写到 workspace/reports 不会被收集）
+    out_dir = HERE.parent / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = targets[-1].replace("-", "")
     html_path = Path(args.out) if args.out else out_dir / f"备货核对-{tag}.html"
     if not html_path.is_absolute():
-        html_path = ecom_workspace() / html_path
+        html_path = out_dir / html_path
     html_path.parent.mkdir(parents=True, exist_ok=True)
-    html_path.write_text(render_html("备货核对 · " + "、".join(targets), targets, blocks, missing), encoding="utf-8")
+    title = "备货核对 · " + "、".join(targets)
+    html_path.write_text(render_html(title, targets, blocks, missing), encoding="utf-8")
 
     json_path = html_path.with_suffix(".json")
     json_path.write_text(json.dumps({
@@ -394,8 +485,12 @@ def main(argv):
         "blocks": blocks, "missing": missing,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    xlsx_path = html_path.with_suffix(".xlsx")
+    write_xlsx(xlsx_path, targets, blocks)
+
     print("报告：" + str(html_path))
     print("数据：" + str(json_path))
+    print("表格：" + str(xlsx_path))
 
     # 控制台也给一眼结论
     for b in blocks:
