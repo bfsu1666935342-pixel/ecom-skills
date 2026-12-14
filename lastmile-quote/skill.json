@@ -1,0 +1,69 @@
+{
+  "id": "lastmile-quote",
+  "title": "尾程费用计算",
+  "icon": "🚚",
+  "group": "利润与供应链",
+  "order": 95,
+  "featured": true,
+  "tagline": "报价单导入一次 → 给尺寸重量 + Zone → 分区运费 / 附加费 / 履约费",
+  "description": "把物流商的报价表（xlsx）导入成费率卡，之后只要给包裹三边和实重、目的 Zone，就按分区运费 + 附加费（燃油/住宅/AHS/OS/偏远）+ 出库履约费算出这一单的尾程成本。换物流商或更新报价，直接在对话里传新表覆盖，旧版自动备份。",
+  "noRunCard": true,
+  "commands": [
+    {
+      "label": "① 导入 / 更新报价单",
+      "run": ["scripts\\import.cmd", "{file}", "--provider", "{provider}", "--channel", "{channel}"],
+      "desc": "解析报价表 → 生成或覆盖费率卡；旧版自动备份，并回报与上一版的差异。",
+      "timeoutMs": 120000,
+      "params": [
+        { "key": "file", "label": "报价表 xlsx（工作区路径）", "placeholder": "attachments/xxx报价.xlsx", "required": true },
+        { "key": "provider", "label": "物流商名称（更新时可留空，沿用原卡）", "placeholder": "无忧达" },
+        { "key": "channel", "label": "渠道（默认 FedEx Ground）", "placeholder": "FedEx Ground" }
+      ]
+    },
+    {
+      "label": "② 算尾程费用",
+      "run": [
+        "scripts\\quote.cmd",
+        "--l", "{l}", "--w", "{w}", "--h", "{h}",
+        "--weight", "{weight}", "--zone", "{zone}",
+        "--fuel", "{fuel}", "--residential", "{residential}",
+        "--das", "{das}", "--fulfill-mode", "{fulfillMode}",
+        "--unit", "{unit}", "--wunit", "{wunit}",
+        "--discount", "{discount}", "--irregular", "{irregular}",
+        "--provider", "{provider}"
+      ],
+      "desc": "按费率卡算这一单的尾程成本：基础运费 + 附加费 + 燃油 + 履约费。",
+      "timeoutMs": 60000,
+      "params": [
+        { "key": "l", "label": "长", "required": true },
+        { "key": "w", "label": "宽", "required": true },
+        { "key": "h", "label": "高", "required": true },
+        { "key": "weight", "label": "实重", "required": true },
+        { "key": "zone", "label": "目的 Zone（2-8 / HI / AK）", "required": true },
+        { "key": "unit", "label": "尺寸单位 cm 或 in", "placeholder": "cm" },
+        { "key": "wunit", "label": "重量单位 kg 或 lb", "placeholder": "kg" },
+        { "key": "fuel", "label": "燃油费率（如 0.15，留空不计）", "placeholder": "0.15" },
+        { "key": "residential", "label": "住宅地址填 1", "placeholder": "1" },
+        { "key": "das", "label": "偏远类型 contiguous/extended/remote/ak" },
+        { "key": "fulfillMode", "label": "履约费口径 integrated=仓配一体 / separated=分离", "placeholder": "integrated" },
+        { "key": "discount", "label": "用折扣价填 1" },
+        { "key": "irregular", "label": "异形包装填 1" },
+        { "key": "provider", "label": "用哪家费率卡（多家时填）" }
+      ]
+    }
+  ],
+  "howto": [
+    "先把物流商报价表传上来，说「导入这份报价」——它存成费率卡，旧版会备份",
+    "之后给包裹三边、实重、目的 Zone（2-8，或 HI / AK），它直接算这一单多少钱",
+    "换一家或价格更新：传新表说「更新报价」，它会报出与上一版的差异"
+  ],
+  "starters": [
+    "帮我算一下这个包裹的尾程运费：45×35×25cm，3kg，Zone 5",
+    "更新报价，新表在这",
+    "这个产品发 Zone 8，走 FedEx Ground 要多少钱"
+  ],
+  "fields": [
+    { "key": "dims", "label": "包裹尺寸与重量", "placeholder": "45×35×25cm / 3kg", "required": true },
+    { "key": "zone", "label": "目的 Zone", "placeholder": "5（或 HI / AK）" }
+  ]
+}
