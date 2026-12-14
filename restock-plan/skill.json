@@ -1,31 +1,37 @@
 {
   "id": "restock-plan",
-  "title": "备货计划",
-  "tagline": "按半月销量、日销、历年同月，算出每个 SKU 该备多少货、什么时候断",
-  "description": "读取领星的 SKU 级销量与库存，按自然半月汇总，给出日销、月总、可售天数、建议备货量，并附该 SPU 历年同月销量对比。输出 HTML。",
+  "title": "备货核对",
+  "icon": "📦",
   "group": "利润与供应链",
-  "order": 3,
-  "icon": "box",
-  "requiresEnv": ["LINGXING_MCP_KEY"],
+  "order": 30,
+  "featured": true,
+  "tagline": "备货表 vs 领星实际销量：每个 SKU / 每个 SPU 的计划与差异",
+  "description": "拿上一轮备货表 + 领星实际销量，核对每个 SKU 计划备多少、实际卖多少、差多少；按 SPU 汇总合计与日均，并列出领星里匹配不到的 SKU。只核对已结束的周，不改预测。",
   "commands": [
     {
-      "label": "① 生成备货计划",
-      "run": ["scripts\\run.cmd", "run"],
-      "desc": "按已登记的产品逐个出备货表；结果复制到工作区「技能产出」。",
-      "timeoutMs": 1800000
-    },
-    {
-      "label": "② 生成备货表格（Excel，可改可算）",
-      "run": ["scripts\\run.cmd", "sheet"],
-      "desc": "生成带公式的 xlsx：填在产/在途/在库，自动算可用数量、总需求、需下单。",
-      "timeoutMs": 300000
-    },
-    {
-      "label": "③ 检查数据源连通性",
-      "run": ["scripts\\run.cmd", "doctor"],
-      "desc": "不生成报告，只确认领星 MCP 能拿到 SKU 级数据。",
-      "timeoutMs": 120000
+      "label": "① 核对备货 vs 实际",
+      "run": ["scripts\\check.cmd", "{file}", "--weeks", "{weeks}", "--sheet", "{sheet}"],
+      "desc": "读备货表，按 SKU 从领星取实际销量，按周汇总，生成对比报告（HTML + JSON）。",
+      "timeoutMs": 600000,
+      "params": [
+        { "key": "file", "label": "备货表 xlsx（工作区路径）", "placeholder": "attachments/备货表.xlsx", "required": true },
+        { "key": "weeks", "label": "要核对的周（留空=最近两个已结束的周）", "placeholder": "2026-W49,2026-W50" },
+        { "key": "sheet", "label": "工作表（默认 销量预测-AMZ）", "placeholder": "销量预测-AMZ" }
+      ]
     }
   ],
-  "primaryOutput": "restock-.*\\.html$"
+  "howto": [
+    "把这一轮的备货表传上来，说「核对一下上周的备货」",
+    "它按 SKU 从领星拉实际销量，按周和备货计划对比",
+    "出报告：每个 SKU 计划/实际/差异，每个 SPU 一行合计 + 日均；匹配不到的 SKU 单独列"
+  ],
+  "starters": [
+    "核对一下上周备货，表在这",
+    "这轮备货和实际卖差多少",
+    "哪些 SKU 备多了、哪些备少了"
+  ],
+  "fields": [
+    { "key": "file", "label": "备货表", "placeholder": "上传 xlsx", "required": true },
+    { "key": "weeks", "label": "核对周（可留空）", "placeholder": "2026-W49,2026-W50" }
+  ]
 }
